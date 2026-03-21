@@ -1,129 +1,121 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useReports } from "../context/ReportsContext";
 
 const ReportManagement = () => {
-  const [reports, setReports] = useState([]);
-  const [activeTab, setActiveTab] = useState("active"); // 'active', 'archived', or 'ignored'
+  const { reports, updateReportStatus } = useReports();
+  const [activeTab, setActiveTab] = useState("active");
 
-  useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem("alertaNet_reports") || "[]");
-    setReports(saved);
-  }, []);
-
-  const updateStatus = (id, newStatus) => {
-    const updated = reports.map(report => 
-      report.id === id ? { ...report, status: newStatus } : report
-    );
-    setReports(updated);
-    localStorage.setItem("alertaNet_reports", JSON.stringify(updated));
+  // Counter Logic
+  const counts = {
+    active: reports.filter(r => r.status !== "Archive" && r.status !== "Ignored").length,
+    archived: reports.filter(r => r.status === "Archive").length,
+    ignored: reports.filter(r => r.status === "Ignored").length
   };
 
-  // Filter reports based on the selected tab
   const filteredReports = reports.filter(report => {
     if (activeTab === "archived") return report.status === "Archive";
     if (activeTab === "ignored") return report.status === "Ignored";
-    // Active tab shows everything that isn't Archive or Ignored
     return report.status !== "Archive" && report.status !== "Ignored";
   });
 
-  const getStatusStyle = (status) => {
-    switch (status) {
-      case "Solved": return "bg-[#27ae6026] text-[#27ae60]";
-      case "Ongoing": return "bg-[#2980b926] text-[#2980b9]";
-      case "Archive": return "bg-[#f39c1226] text-[#f39c12]";
-      case "Ignored": return "bg-[#95a5a626] text-[#7f8c8d]";
-      default: return "bg-[#8b1a1a0d] text-[#444]";
-    }
-  };
-
   return (
-    <div className="animate-fadeIn">
-      <h1 className="font-['Montserrat'] text-xl font-extrabold text-[#f0a500] mb-1">Report Management</h1>
-      <p className="text-xs text-[#c9a8a8] mb-6 uppercase tracking-wider">Manage and filter Barangay incident reports</p>
+    <div className="p-8 min-h-screen bg-[#8b1a1a] font-['Inter',_sans-serif]">
+      
+      {/* HEADER SECTION */}
+      <div className="max-w-6xl mx-auto mb-6 bg-white rounded-xl shadow-2xl border-b-4 border-[#f0a500] overflow-hidden">
+        <div className="p-6 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-black text-[#8b1a1a] uppercase tracking-tighter">Command Center</h1>
+              <span className="animate-pulse bg-green-500 w-2 h-2 rounded-full shadow-[0_0_8px_#22c55e]"></span>
+            </div>
+            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Live Signal Management // WS Active</p>
+          </div>
 
-      {/* TABS NAVIGATION */}
-      <div className="flex gap-2 mb-6 border-b border-[#8b1a1a1a] pb-1">
-        {["active", "archived", "ignored"].map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-6 py-2 text-xs font-bold uppercase tracking-widest transition-all rounded-t-xl ${
-              activeTab === tab 
-              ? "bg-[#430a0a] text-[#f0a500] shadow-sm" 
-              : "text-[#c9a8a8] hover:text-[#430a0a]"
-            }`}
-          >
-            {tab} {reports.filter(r => {
-              if (tab === "archived") return r.status === "Archive";
-              if (tab === "ignored") return r.status === "Ignored";
-              return r.status !== "Archive" && r.status !== "Ignored";
-            }).length > 0 && `(${reports.filter(r => {
-              if (tab === "archived") return r.status === "Archive";
-              if (tab === "ignored") return r.status === "Ignored";
-              return r.status !== "Archive" && r.status !== "Ignored";
-            }).length})`}
-          </button>
-        ))}
+          {/* RECTANGULAR TABS WITH COUNTERS */}
+          <div className="flex bg-gray-100 p-1 rounded-xl border border-gray-200">
+            {["active", "archived", "ignored"].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-3 ${
+                  activeTab === tab 
+                  ? "bg-[#8b1a1a] text-white shadow-lg" 
+                  : "text-gray-400 hover:text-[#8b1a1a]"
+                }`}
+              >
+                {tab}
+                <span className={`px-1.5 py-0.5 rounded text-[9px] ${
+                  activeTab === tab ? "bg-white/20 text-white" : "bg-gray-200 text-gray-500"
+                }`}>
+                  {counts[tab]}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* TABLE */}
-      <div className="bg-[#fbe7e7] border border-[#8b1a1a26] rounded-2xl overflow-hidden shadow-sm">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-[#430a0a] text-[#f0a500] text-[10px] uppercase tracking-widest font-bold">
-              <th className="p-4 border-b border-[#f0a5001a]">Reporter Details</th>
-              <th className="p-4 border-b border-[#f0a5001a]">Incident Info</th>
-              <th className="p-4 border-b border-[#f0a5001a]">Current Status</th>
-              <th className="p-4 border-b border-[#f0a5001a] text-center">Control Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#8b1a1a1a]">
-            {filteredReports.length === 0 ? (
-              <tr>
-                <td colSpan="4" className="p-16 text-center text-[#c9a8a8] text-sm italic font-['Montserrat']">
-                  No {activeTab} reports found in the system.
-                </td>
-              </tr>
-            ) : (
-              filteredReports.map((report) => (
-                <tr key={report.id} className="hover:bg-[#8b1a1a05] transition-colors">
-                  <td className="p-4">
-                    <p className="font-bold text-[#430a0a] text-sm">{report.reporter}</p>
-                    <p className="text-[10px] text-[#8b1a1a80] font-mono">{report.contact}</p>
-                  </td>
-                  <td className="p-4">
-                    <p className="text-xs text-[#555] font-bold">{report.location}</p>
-                    <p className="text-[11px] text-[#8b1a1a99] line-clamp-1 italic">{report.description}</p>
-                  </td>
-                  <td className="p-4">
-                    <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-tighter ${getStatusStyle(report.status)}`}>
-                      {report.status}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex justify-center gap-2">
-                      {activeTab === "active" ? (
-                        <>
-                          <button onClick={() => updateStatus(report.id, "Ongoing")} className="px-3 py-1.5 bg-blue-600 text-white text-[9px] font-bold rounded-lg hover:bg-blue-700 transition-all uppercase">Active</button>
-                          <button onClick={() => updateStatus(report.id, "Solved")} className="px-3 py-1.5 bg-green-600 text-white text-[9px] font-bold rounded-lg hover:bg-green-700 transition-all uppercase">Solved</button>
-                          <button onClick={() => updateStatus(report.id, "Archive")} className="px-3 py-1.5 bg-orange-500 text-white text-[9px] font-bold rounded-lg hover:bg-orange-600 transition-all uppercase">Archive</button>
-                          <button onClick={() => updateStatus(report.id, "Ignored")} className="px-3 py-1.5 bg-gray-500 text-white text-[9px] font-bold rounded-lg hover:bg-gray-600 transition-all uppercase">Ignore</button>
-                        </>
-                      ) : (
-                        // RESTORE BUTTON for Archive and Ignored Tabs
-                        <button 
-                          onClick={() => updateStatus(report.id, "Ongoing")}
-                          className="px-5 py-2 bg-[#430a0a] text-[#f0a500] text-[9px] font-bold rounded-lg hover:scale-105 transition-all uppercase border border-[#f0a50050]"
-                        >
-                          Restore to Management
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      {/* THE BOXED STACK */}
+      <div className="max-w-6xl mx-auto space-y-4">
+        {filteredReports.length === 0 ? (
+          <div className="bg-white/5 border-2 border-dashed border-white/10 p-24 rounded-2xl text-center">
+            <p className="text-white font-black uppercase tracking-[0.4em] text-[10px] opacity-30">No Data Packets Found</p>
+          </div>
+        ) : (
+          filteredReports.map((report) => (
+            <div 
+              key={report.id} 
+              className="bg-white rounded-xl overflow-hidden shadow-xl flex flex-col md:flex-row transition-transform hover:scale-[1.005]"
+            >
+              {/* SIDE INDICATOR BORDER */}
+              <div className={`w-2 ${
+                report.status === 'Solved' ? 'bg-green-500' : 
+                report.status === 'Ongoing' ? 'bg-blue-500' : 'bg-[#f0a500]'
+              }`}></div>
+
+              {/* REPORTER INFO BOX */}
+              <div className="p-6 md:w-64 bg-gray-50/80 border-b md:border-b-0 md:border-r border-gray-100">
+                <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-2">Source Intel</span>
+                <h3 className="text-sm font-bold text-[#8b1a1a] leading-tight mb-1">{report.reporter}</h3>
+                <p className="text-[11px] font-mono text-gray-500 bg-gray-200/50 px-2 py-0.5 rounded w-fit">{report.contact}</p>
+              </div>
+
+              {/* CONTENT BOX */}
+              <div className="p-6 flex-1 flex flex-col justify-center">
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="text-[10px] font-black text-[#8b1a1a] uppercase tracking-widest border border-[#8b1a1a20] px-2 py-1 rounded">
+                    {report.location}
+                  </span>
+                  <span className="text-[10px] text-gray-400 font-bold uppercase tracking-tight">
+                    Recv: {new Date(report.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-700 leading-relaxed font-medium">
+                  "{report.description}"
+                </p>
+              </div>
+
+              {/* ACTIONS BOX */}
+              <div className="p-6 md:w-72 bg-gray-50 flex flex-col justify-center border-t md:border-t-0 md:border-l border-gray-100">
+                <div className="grid grid-cols-2 gap-2">
+                  {activeTab === "active" ? (
+                    <>
+                      <button onClick={() => updateReportStatus(report.id, "Ongoing")} className="py-2.5 border-2 border-blue-600 text-blue-600 text-[9px] font-black uppercase rounded-lg hover:bg-blue-600 hover:text-white transition-all">Respond</button>
+                      <button onClick={() => updateReportStatus(report.id, "Solved")} className="py-2.5 border-2 border-green-600 text-green-600 text-[9px] font-black uppercase rounded-lg hover:bg-green-600 hover:text-white transition-all">Resolve</button>
+                      <button onClick={() => updateReportStatus(report.id, "Archive")} className="py-2.5 border-2 border-gray-400 text-gray-500 text-[9px] font-black uppercase rounded-lg hover:bg-gray-400 hover:text-white transition-all">Archive</button>
+                      <button onClick={() => updateReportStatus(report.id, "Ignored")} className="py-2.5 border-2 border-red-600 text-red-600 text-[9px] font-black uppercase rounded-lg hover:bg-red-600 hover:text-white transition-all">Ignore</button>
+                    </>
+                  ) : (
+                    <button onClick={() => updateReportStatus(report.id, "Ongoing")} className="col-span-2 py-3.5 bg-[#8b1a1a] text-white text-[10px] font-black uppercase rounded-lg tracking-[0.2em] hover:brightness-125 transition-all shadow-md">
+                      Restore Signal
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

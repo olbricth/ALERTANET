@@ -1,20 +1,29 @@
+// src/App.js
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import { ReportsProvider } from "./context/ReportsContext"; // ✅ Import the context
 
 function App() {
   return (
     <BrowserRouter>
-      {/* Removed the blue header and footer here because 
-          they clash with the AlertaNet specific design.
-      */}
+      {/* Main container */}
       <div className="min-h-screen bg-[#710d0d]">
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+
+          {/* Wrap Dashboard routes with ReportsProvider for real-time updates */}
+          <Route
+            path="/dashboard/*"
+            element={
+              <ReportsProvider>
+                <Dashboard />
+              </ReportsProvider>
+            }
+          />
         </Routes>
       </div>
     </BrowserRouter>

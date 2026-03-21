@@ -1,82 +1,136 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useReports } from "../context/ReportsContext";
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend 
+} from "recharts";
 
 const DashboardHome = () => {
-  // Initialize stats at 0
+  const { reports } = useReports();
+  
   const [stats, setStats] = useState([
-    { label: "Total Reports", value: 0, color: "text-[#27ae60]", bg: "bg-[#27ae6026]", key: "total" },
-    { label: "Ongoing", value: 0, color: "text-[#2980b9]", bg: "bg-[#2980b926]", key: "ongoing" },
-    { label: "Archived", value: 0, color: "text-[#f39c12]", bg: "bg-[#f39c1226]", key: "archived" },
-    { label: "Solved", value: 0, color: "text-[#27ae60]", bg: "bg-[#27ae6026]", key: "solved" },
+    { label: "Total Reports", value: 0, color: "text-[#f0a500]", bg: "bg-[#f0a5001a]", border: "border-[#f0a50033]", key: "total" },
+    { label: "Ongoing", value: 0, color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20", key: "ongoing" },
+    { label: "Archived", value: 0, color: "text-gray-400", bg: "bg-gray-500/10", border: "border-gray-500/20", key: "archived" },
+    { label: "Solved", value: 0, color: "text-green-400", bg: "bg-green-500/10", border: "border-green-500/20", key: "solved" },
   ]);
 
   useEffect(() => {
-    // 1. Pull the reports you saved in ReportForm.js
-    const savedReports = JSON.parse(localStorage.getItem("alertaNet_reports") || "[]");
+    const filteredReports = reports.filter(r => r.status !== "Ignored");
 
-    // 2. Calculate the real numbers
-    const totalCount = savedReports.length;
-    const ongoingCount = savedReports.filter(r => r.status === "Ongoing").length;
-    const solvedCount = savedReports.filter(r => r.status === "Solved").length;
-    const archivedCount = savedReports.filter(r => r.status === "Archived").length;
+    setStats(prevStats =>
+      prevStats.map(stat => {
+        if (stat.label === "Total Reports") return { ...stat, value: filteredReports.length };
+        if (stat.label === "Ongoing") return { ...stat, value: filteredReports.filter(r => r.status === "Ongoing").length };
+        if (stat.label === "Solved") return { ...stat, value: filteredReports.filter(r => r.status === "Solved").length };
+        if (stat.label === "Archived") return { ...stat, value: filteredReports.filter(r => r.status === "Archive").length };
+        return stat;
+      })
+    );
+  }, [reports]);
 
-    // 3. Update the UI state
-    setStats(prevStats => prevStats.map(stat => {
-      if (stat.label === "Total Reports") return { ...stat, value: totalCount };
-      if (stat.label === "Ongoing") return { ...stat, value: ongoingCount };
-      if (stat.label === "Solved") return { ...stat, value: solvedCount };
-      if (stat.label === "Archived") return { ...stat, value: archivedCount };
-      return stat;
-    }));
-  }, []); // Runs every time the Dashboard is viewed
+  const chartData = useMemo(() => {
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      return { 
+        name: days[d.getDay()], 
+        solved: 0, 
+        unsolved: 0, 
+        fullDate: d.toLocaleDateString()
+      };
+    }).reverse();
+
+    reports.forEach(report => {
+      // Safety check for valid date
+      if (!report.timestamp) return;
+      const d = new Date(report.timestamp);
+      if (isNaN(d.getTime())) return; 
+
+      const reportDate = d.toLocaleDateString();
+      const dayMatch = last7Days.find(d => d.fullDate === reportDate);
+      if (dayMatch && report.status !== "Ignored") {
+        if (report.status === "Solved") dayMatch.solved++;
+        else dayMatch.unsolved++;
+      }
+    });
+
+    return last7Days;
+  }, [reports]);
 
   return (
-    <div className="animate-fadeIn p-4">
-      <h1 className="font-['Montserrat'] text-xl font-extrabold text-[#f0a500] mb-1">
-        Dashboard Overview
-      </h1>
-      <p className="text-xs text-[#c9a8a8] mb-6 tracking-wide">
-        AlertaNet — Barangay Alert Monitoring System
-      </p>
-
-      {/* Stats Grid - Now reflects REAL submissions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {stats.map((stat, i) => (
-          <div
-            key={i}
-            className="bg-[#fbe7e7] p-5 rounded-2xl flex items-center gap-4 border border-[#8b1a1a26] hover:-translate-y-1 transition-transform shadow-sm"
-          >
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.bg} ${stat.color}`}>
-              <svg className="w-6 h-6 stroke-current fill-none" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <div>
-              <p className={`text-2xl font-extrabold font-['Montserrat'] ${stat.color}`}>
-                {stat.value}
-              </p>
-              <p className="text-[11px] text-[#555] font-bold uppercase tracking-tight">
-                {stat.label}
-              </p>
-            </div>
+    <div className="animate-fadeIn p-6 min-h-screen bg-[#2d0505]">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {stats.map(stat => (
+          <div key={stat.key} className={`p-5 rounded-xl border ${stat.border} ${stat.bg} backdrop-blur-sm transition-transform hover:scale-[1.02]`}>
+            <h3 className={`text-xs font-black uppercase tracking-widest opacity-80 ${stat.color}`}>{stat.label}</h3>
+            <p className="text-3xl font-bold text-white mt-1">{stat.value}</p>
           </div>
         ))}
       </div>
 
-      {/* Map Card */}
-      <div className="bg-[#fbe7e7] p-5 rounded-2xl border border-[#8b1a1a26] shadow-sm">
-        <h3 className="font-bold text-sm text-[#430a0a] mb-4 uppercase tracking-wider">
-          🗺️ Real-Time Area Monitoring
-        </h3>
-        <div className="h-[450px] rounded-xl overflow-hidden border border-[#f0a5001a] bg-[#430a0ab3]">
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d15303.44747713404!2d120.5925!3d16.4164!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sph!4v1710000000000"
-            width="100%"
-            height="100%"
-            style={{ border: 0 }}
-            allowFullScreen=""
-            loading="lazy"
-            title="Barangay Map"
-          ></iframe>
+      {/* Performance Chart */}
+      <div className="bg-[#430a0a] rounded-xl border border-[#f0a5001f] p-6 mb-8 shadow-2xl">
+        <h2 className="text-xl font-bold text-[#f5e6e6] mb-6 tracking-tight">Weekly Resolution Performance</h2>
+        <div className="h-[250px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0a50012" vertical={false} />
+              <XAxis dataKey="name" stroke="#c9a8a8" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="#c9a8a8" fontSize={12} tickLine={false} axisLine={false} />
+              <Tooltip 
+                contentStyle={{ backgroundColor: '#2d0505', border: '1px solid #f0a50033', borderRadius: '8px' }}
+                itemStyle={{ fontSize: '12px' }}
+              />
+              <Legend iconType="circle" wrapperStyle={{ paddingTop: '10px' }} />
+              <Bar dataKey="solved" name="Solved" fill="#27ae60" radius={[4, 4, 0, 0]} barSize={35} />
+              <Bar dataKey="unsolved" name="Active/Ongoing" fill="#f0a500" radius={[4, 4, 0, 0]} barSize={35} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Live Logs */}
+      <div className="bg-[#430a0a] rounded-xl border border-[#f0a5001f] overflow-hidden shadow-2xl flex flex-col h-[550px]">
+        <div className="p-5 border-b border-[#f0a5001f] bg-[#f0a50005] flex justify-between items-center">
+          <h2 className="text-xl font-bold text-[#f5e6e6]">Live Logs</h2>
+          <span className="text-[10px] text-[#f0a500] bg-[#f0a5001a] px-2 py-1 rounded border border-[#f0a50033] font-bold tracking-widest">WS CONNECTED</span>
+        </div>
+        <div className="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
+          {reports.filter(r => r.status !== "Ignored").length === 0 ? (
+            <p className="text-center text-[#8e6e6e] py-20 uppercase text-xs font-bold tracking-widest">No Active Reports Found</p>
+          ) : (
+            reports
+              .filter(r => r.status !== "Ignored")
+              .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+              .map(report => {
+                // Validation for Date
+                const reportDate = report.timestamp && !isNaN(new Date(report.timestamp).getTime())
+                  ? new Date(report.timestamp).toLocaleString()
+                  : "Time Unknown";
+
+                return (
+                  <div key={report.id} className="p-4 bg-black/20 border border-white/5 rounded-lg hover:border-[#f0a5004d] transition-colors group">
+                    <div className="flex justify-between items-start mb-2">
+                      <span className="font-bold text-[#f0a500]">{report.reporter}</span>
+                      <span className={`px-2.5 py-1 rounded text-[10px] font-black uppercase tracking-wider ${
+                        report.status === "Ongoing" ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" :
+                        report.status === "Solved" ? "bg-green-500/20 text-green-400 border border-green-500/30" :
+                        "bg-gray-500/20 text-gray-400 border border-gray-500/30"
+                      }`}>
+                        {report.status}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#c9a8a8] mt-2 italic">"{report.description}"</p>
+                    <div className="mt-3 pt-3 border-t border-white/5 flex justify-between text-[10px] text-[#8e6e6e]">
+                      <span>Location: {report.location || "Unknown"}</span>
+                      <span>{reportDate}</span>
+                    </div>
+                  </div>
+                );
+              })
+          )}
         </div>
       </div>
     </div>
