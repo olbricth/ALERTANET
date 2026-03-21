@@ -1,8 +1,9 @@
-package com.alertayes.alertanet.Controller; // Matches your folder 'Controller'
+package com.alertayes.alertanet.Controller;
 
 import com.alertayes.alertanet.dto.ReportRequest;
 import com.alertayes.alertanet.entity.Report;
 import com.alertayes.alertanet.repository.ReportRepository;
+import com.alertayes.alertanet.service.ReportWebSocketService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,9 @@ public class ReportController {
     @Autowired
     private ReportRepository reportRepository;
 
+    @Autowired
+    private ReportWebSocketService wsService;
+
     // 1. PUBLIC: Citizens submit here
     @PostMapping("/submit")
     public ResponseEntity<Report> submitReport(@RequestBody ReportRequest dto) {
@@ -27,11 +31,16 @@ public class ReportController {
         report.setLocation(dto.getLocation());
         report.setDescription(dto.getDescription());
         report.setTimestamp(dto.getTimestamp());
-        
+
         // System logic: Always start as "Ongoing"
-        report.setStatus("Ongoing"); 
-        
-        return ResponseEntity.ok(reportRepository.save(report));
+        report.setStatus("Ongoing");
+
+        Report saved = reportRepository.save(report);
+
+        // Send real-time update to WebSocket subscribers
+        wsService.broadcastNewReport(saved);
+
+        return ResponseEntity.ok(saved);
     }
 
     // 2. PROTECTED: Fetch all for the Management Table
@@ -45,7 +54,12 @@ public class ReportController {
     public ResponseEntity<Report> updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return reportRepository.findById(id).map(report -> {
             report.setStatus(body.get("status"));
-            return ResponseEntity.ok(reportRepository.save(report));
+            Report updated = reportRepository.save(report);
+
+            // Send real-time status update
+            wsService.broadcastStatusUpdate(updated);
+
+            return ResponseEntity.ok(updated);
         }).orElse(ResponseEntity.notFound().build());
     }
 
