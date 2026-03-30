@@ -9,4 +9,4 @@ public class ReportRequest {
     private String location;
     private String description;
     private String timestamp;
-}1
+}
