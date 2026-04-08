@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import logoText from "../images/ALERTANET_TEXTLOGO.png";
+import { API_URL } from "../config";
 import Sidebar from "../components/Sidebar";
 import NotificationBell from "../components/NotificationBell";
 import DashboardHome from "./DashboardHome";
@@ -67,7 +68,7 @@ const Dashboard = () => {
   const handleLogout = async () => {
     try {
       await axios.post(
-        "http://localhost:8080/api/auth/logout",
+        `${API_URL}/api/auth/logout`,
         {},
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );

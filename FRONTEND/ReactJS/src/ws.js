@@ -1,5 +1,6 @@
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
+import { API_URL } from "./config";
 
 let stompClient = null;
 let newReportCallback = null;
@@ -11,7 +12,7 @@ export function connectWS(onNewReport, onStatusUpdate) {
 
   if (stompClient && stompClient.connected) return;
 
-  const socket = new SockJS("http://localhost:8080/ws");
+  const socket = new SockJS(`${API_URL}/ws`);
   stompClient = new Client({
     webSocketFactory: () => socket,
     reconnectDelay: 5000,

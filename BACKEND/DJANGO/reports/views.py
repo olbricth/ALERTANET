@@ -7,7 +7,9 @@ from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 import requests
 
-JAVA_WEBHOOK_URL = "http://localhost:8080/api/reports/webhook/reports"
+import os
+
+JAVA_WEBHOOK_URL = os.environ.get('JAVA_WEBHOOK_URL', 'http://java:8080/api/reports/webhook/reports')
 
 
 def notify_java(data):

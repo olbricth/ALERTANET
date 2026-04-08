@@ -70,7 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]
         ];
 
-        $result = file_get_contents("http://localhost:8000/api/reports/", false, stream_context_create($options));
+        $djangoHost = getenv('DJANGO_HOST') ?: 'django';
+        $result = file_get_contents("http://{$djangoHost}:8000/api/reports/", false, stream_context_create($options));
         $response = json_decode($result, true);
 
         if (isset($response['id'])) {

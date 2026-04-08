@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { connectWS, disconnectWS } from "../ws";
+import { API_URL } from "../config";
 
 export const ReportsContext = createContext();
 
@@ -34,7 +35,7 @@ export const ReportsProvider = ({ children }) => {
   const updateReportStatus = (id, status) => {
     const normalizedStatus = status.toUpperCase();
 
-    fetch(`http://localhost:8080/api/reports/${id}/status`, {
+    fetch(`${API_URL}/api/reports/${id}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: normalizedStatus }),
@@ -50,7 +51,7 @@ export const ReportsProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/reports/all")
+    fetch(`${API_URL}/api/reports/all`)
       .then((res) => res.json())
       .then((data) => {
         const normalized = data.map((r) => ({ ...r, status: r.status.toUpperCase() }));

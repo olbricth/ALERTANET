@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import logo from "../images/alertanet.png";
+import { API_URL } from "../config";
 
 const Register = () => {
   const [username, setUsername] = useState("");
@@ -44,7 +45,7 @@ const Register = () => {
     setMessage({ text: "", type: "" });
 
     try {
-      const response = await axios.post("http://localhost:8080/api/auth/register", {
+      const response = await axios.post(`${API_URL}/api/auth/register`, {
         username: username,
         password: password,
         role: "USER",
