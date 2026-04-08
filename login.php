@@ -116,7 +116,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <span class="hint-item" id="hint-number">Use a number (e.g. 1234)</span>
           </div>
         </div>
-        <div class="forgot-row">Forgot password? <a href="#">Click Here.</a></div>
+        <!-- ✅ ONLY CHANGE: href updated to forgotpassword.php -->
+        <div class="forgot-row">Forgot password? <a href="forgotpassword.php">Click Here.</a></div>
         <button type="submit" class="login-btn">Log In</button>
       </form>
       <div class="register-row">Don't have an account? <a href="register.php">Register Here.</a></div>
