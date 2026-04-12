@@ -33,6 +33,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/reports/webhook/reports").permitAll()
                 .requestMatchers("/api/reports/all", "/api/reports/stats").permitAll()
                 .requestMatchers("/api/reports/*/status").permitAll()
+                .requestMatchers("/openapi.yaml", "/openapi.json").permitAll()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

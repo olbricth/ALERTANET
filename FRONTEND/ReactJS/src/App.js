@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import NotFound from "./pages/NotFound";
 import { ReportsProvider } from "./context/ReportsContext"; // ✅ Import the context
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
               </ReportsProvider>
             }
           />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
     </BrowserRouter>

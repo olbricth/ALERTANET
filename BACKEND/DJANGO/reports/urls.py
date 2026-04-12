@@ -1,7 +1,7 @@
-from django.urls import path
-from . import views
+from rest_framework.routers import DefaultRouter
+from .views import ReportViewSet
 
-urlpatterns = [
-    path('', views.report_list_create, name='report-list-create'),
-    path('<int:pk>/', views.report_detail, name='report-detail'),
-]
+router = DefaultRouter()
+router.register(r'', ReportViewSet, basename='report')
+
+urlpatterns = router.urls

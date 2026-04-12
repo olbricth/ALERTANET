@@ -2,23 +2,22 @@ import React, { useState, useEffect } from "react";
 import { useReports, STATUS } from "../context/ReportsContext";
 
 const TABS = [
-  { key: "submitted", label: "Submitted"       },
-  { key: "solved",    label: "Solved Reports"  },
-  { key: "ongoing",   label: "Ongoing Reports" },
-  { key: "archived",  label: "Archived"        },
-  { key: "ignored",   label: "Ignored"         },
+  { key: "ongoing",  label: "Ongoing Reports" },
+  { key: "solved",   label: "Solved Reports"  },
+  { key: "archived", label: "Archived"        },
+  { key: "ignored",  label: "Ignored"         },
 ];
 
 const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
   const { reports, updateReportStatus } = useReports();
-  const [activeTab,  setActiveTab]  = useState("submitted");
+  const [activeTab,  setActiveTab]  = useState("ongoing");
   const [search,     setSearch]     = useState(initialSearch);
   const [loadingId,  setLoadingId]  = useState(null);
 
   useEffect(() => {
     if (initialSearch) {
       setSearch(initialSearch);
-      setActiveTab("submitted");
+      setActiveTab("ongoing");
     }
   }, [initialSearch]);
 
@@ -32,22 +31,20 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
   };
 
   const counts = {
-    submitted: reports.filter(r => r.status !== STATUS.ARCHIVED && r.status !== STATUS.IGNORED && r.status !== STATUS.SOLVED).length,
-    solved:    reports.filter(r => r.status === STATUS.SOLVED).length,
-    ongoing:   reports.filter(r => r.status === STATUS.ONGOING).length,
-    archived:  reports.filter(r => r.status === STATUS.ARCHIVED).length,
-    ignored:   reports.filter(r => r.status === STATUS.IGNORED).length,
+    ongoing:  reports.filter(r => r.status === STATUS.ONGOING).length,
+    solved:   reports.filter(r => r.status === STATUS.SOLVED).length,
+    archived: reports.filter(r => r.status === STATUS.ARCHIVED).length,
+    ignored:  reports.filter(r => r.status === STATUS.IGNORED).length,
   };
 
   const getFiltered = () => {
     let base = [];
     switch (activeTab) {
-      case "submitted": base = reports.filter(r => r.status !== STATUS.ARCHIVED && r.status !== STATUS.IGNORED && r.status !== STATUS.SOLVED); break;
-      case "solved":    base = reports.filter(r => r.status === STATUS.SOLVED);   break;
-      case "ongoing":   base = reports.filter(r => r.status === STATUS.ONGOING);  break;
-      case "archived":  base = reports.filter(r => r.status === STATUS.ARCHIVED); break;
-      case "ignored":   base = reports.filter(r => r.status === STATUS.IGNORED);  break;
-      default:          base = reports;
+      case "ongoing":  base = reports.filter(r => r.status === STATUS.ONGOING);  break;
+      case "solved":   base = reports.filter(r => r.status === STATUS.SOLVED);   break;
+      case "archived": base = reports.filter(r => r.status === STATUS.ARCHIVED); break;
+      case "ignored":  base = reports.filter(r => r.status === STATUS.IGNORED);  break;
+      default:         base = reports;
     }
     if (!search.trim()) return base;
     const q = search.toLowerCase();
@@ -56,7 +53,7 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
 
   const filtered      = getFiltered();
   const showActionCol = activeTab !== "solved";
-  const dateLabel     = activeTab === "solved" ? "Date Reported" : "Date & Time";
+  const dateLabel     = "Date & Time";
 
   const badgeClass = (status) => {
     switch (status) {
@@ -70,12 +67,11 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
 
   const headTitle = () => {
     switch (activeTab) {
-      case "submitted": return "Submitted Reports";
-      case "solved":    return "Solved Reports";
-      case "ongoing":   return "Ongoing Reports";
-      case "archived":  return "Archived Reports";
-      case "ignored":   return "Ignored Reports";
-      default:          return "";
+      case "ongoing":  return "Ongoing Reports";
+      case "solved":   return "Solved Reports";
+      case "archived": return "Archived Reports";
+      case "ignored":  return "Ignored Reports";
+      default:         return "";
     }
   };
 
@@ -306,13 +302,6 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
 
                       {showActionCol && (
                         <td>
-                          {activeTab === "submitted" && (
-                            <>
-                              <button className="rm-act-btn solve"   disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.SOLVED)}>Solve</button>
-                              <button className="rm-act-btn archive" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ARCHIVED)}>Archive</button>
-                              <button className="rm-act-btn ignore"  disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.IGNORED)}>Ignore</button>
-                            </>
-                          )}
                           {activeTab === "ongoing" && (
                             <>
                               <button className="rm-act-btn solve"   disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.SOLVED)}>  {loadingId === report.id ? "Saving…" : "Solve"}</button>

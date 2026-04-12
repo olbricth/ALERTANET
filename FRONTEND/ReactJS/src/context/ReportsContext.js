@@ -5,10 +5,10 @@ import { API_URL } from "../config";
 export const ReportsContext = createContext();
 
 export const STATUS = {
-  ONGOING: "ONGOING",
-  SOLVED: "SOLVED",
-  ARCHIVED: "ARCHIVED",
-  IGNORED: "IGNORED",
+  ONGOING:  "Ongoing",
+  SOLVED:   "Solved",
+  ARCHIVED: "Archive",
+  IGNORED:  "Ignored",
 };
 
 export const ReportsProvider = ({ children }) => {
@@ -17,7 +17,7 @@ export const ReportsProvider = ({ children }) => {
   });
 
   const addOrUpdateReport = (incomingReport) => {
-    const normalized = { ...incomingReport, status: incomingReport.status.toUpperCase() };
+    const normalized = { ...incomingReport };
 
     setReports((prev) => {
       const exists = prev.find((r) => r.id === normalized.id);
@@ -33,16 +33,14 @@ export const ReportsProvider = ({ children }) => {
   };
 
   const updateReportStatus = (id, status) => {
-    const normalizedStatus = status.toUpperCase();
-
     fetch(`${API_URL}/api/reports/${id}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: normalizedStatus }),
+      body: JSON.stringify({ status }),
     }).catch((err) => console.error("Failed to update report status:", err));
 
     setReports((prev) => {
-      const updated = prev.map((r) => (r.id === id ? { ...r, status: normalizedStatus } : r));
+      const updated = prev.map((r) => (r.id === id ? { ...r, status } : r));
       const unique = [...new Map(updated.map((r) => [r.id, r])).values()];
       unique.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       localStorage.setItem("alertaNet_reports", JSON.stringify(unique));
@@ -54,7 +52,7 @@ export const ReportsProvider = ({ children }) => {
     fetch(`${API_URL}/api/reports/all`)
       .then((res) => res.json())
       .then((data) => {
-        const normalized = data.map((r) => ({ ...r, status: r.status.toUpperCase() }));
+        const normalized = data.map((r) => ({ ...r }));
         normalized.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
         localStorage.setItem("alertaNet_reports", JSON.stringify(normalized));
         setReports(normalized);

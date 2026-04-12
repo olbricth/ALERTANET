@@ -5,13 +5,10 @@ const NotificationBell = () => {
   const { reports } = useReports();
   const [isOpen, setIsOpen] = useState(false);
 
-  // Count ongoing/active reports
-  const count = reports.filter(r => {
-    const s = r.status?.toLowerCase();
-    return s === "ongoing" || s === "active";
-  }).length;
+  // Count only ongoing reports
+  const count = reports.filter(r => r.status?.toLowerCase() === "ongoing").length;
 
-  const latestReports = reports.slice(0, 5);
+  const latestReports = reports.filter(r => r.status?.toLowerCase() === "ongoing").slice(0, 5);
 
   return (
     <div style={{ position: "relative" }}>
