@@ -69,12 +69,12 @@ services:
     build:
       context: ./FRONTEND/ReactJS
       dockerfile: Dockerfile
-      args:
-        REACT_APP_API_URL: http://${HOST_IP:-localhost}:8080
-        REACT_APP_DJANGO_URL: http://${HOST_IP:-localhost}:8080/django
     container_name: alertanet_react
     ports:
       - "3000:80"
+    environment:
+      REACT_APP_API_URL: http://${HOST_IP:-localhost}:8080
+      REACT_APP_DJANGO_URL: http://${HOST_IP:-localhost}:8080/django
     depends_on:
       - gateway
 

@@ -194,7 +194,6 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
                           {activeTab === "ongoing" && (
                             <>
                               <button className="rm-act-btn solve"   disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.SOLVED)}>{loadingId === report.id ? "Saving…" : "Solve"}</button>
-                              <button className="rm-act-btn archive" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ARCHIVED)}>{loadingId === report.id ? "Saving…" : "Archive"}</button>
                               <button className="rm-act-btn ignore"  disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.IGNORED)}>{loadingId === report.id ? "Saving…" : "Ignore"}</button>
                             </>
                           )}
@@ -204,17 +203,11 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
                             </button>
                           )}
                           {activeTab === "ignored" && (
-                            <>
-                              <button className="rm-act-btn restore" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ONGOING)}>
-                                {loadingId === report.id ? "Saving…" : "Restore"}
-                              </button>
-                              <button className="rm-act-btn delete" disabled={loadingId === report.id} onClick={() => handleDelete(report.id)}>
-                                {loadingId === report.id ? "Deleting…" : "Delete"}
-                              </button>
-                            </>
+                            <button className="rm-act-btn restore" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ONGOING)}>
+                              {loadingId === report.id ? "Saving…" : "Restore"}
+                            </button>
                           )}
                         </td>
-                          )}
                     </tr>
                   ))
                 )}
