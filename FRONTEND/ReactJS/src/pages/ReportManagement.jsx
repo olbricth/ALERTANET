@@ -184,21 +184,20 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
                       <td title={report.location}>{report.location    || "—"}</td>
                       <td title={report.description}>{report.description || "—"}</td>
                       <td><span className={badgeClass(report.status)}>{report.status}</span></td>
-                          {activeTab === "solved" && <td>—</td>}
-                          {activeTab !== "solved" && (
-                        <td>
-                          {activeTab === "ongoing" && (
-                            <>
-                              <button className="rm-act-btn solve"   disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.SOLVED)}>{loadingId === report.id ? "Saving…" : "Solve"}</button>
-                              <button className="rm-act-btn ignore"  disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.IGNORED)}>{loadingId === report.id ? "Saving…" : "Ignore"}</button>
-                            </>
-                          )}
-                          {activeTab === "ignored" && (
-                            <button className="rm-act-btn restore" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ONGOING)}>
-                              {loadingId === report.id ? "Saving…" : "Restore"}
-                            </button>
-                          )}
-                        </td>
+                      <td>
+                        {activeTab === "ongoing" && (
+                          <>
+                            <button className="rm-act-btn solve"  disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.SOLVED)}>{loadingId === report.id ? "Saving…" : "Solve"}</button>
+                            <button className="rm-act-btn ignore" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.IGNORED)}>{loadingId === report.id ? "Saving…" : "Ignore"}</button>
+                          </>
+                        )}
+                        {activeTab === "ignored" && (
+                          <button className="rm-act-btn restore" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ONGOING)}>
+                            {loadingId === report.id ? "Saving…" : "Restore"}
+                          </button>
+                        )}
+                        {activeTab === "solved" && "—"}
+                      </td>
                     </tr>
                   ))
                 )}

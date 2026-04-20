@@ -19,7 +19,7 @@ const DashboardHome = () => {
 
   useEffect(() => {
     setStats(prev => prev.map(stat => {
-      if (stat.key === "total")    return { ...stat, value: reports.length };
+      if (stat.key === "total")    return { ...stat, value: reports.filter(r => r.status?.toLowerCase() !== "ignored").length };
       if (stat.key === "ongoing")  return { ...stat, value: reports.filter(r => r.status?.toLowerCase() === "ongoing").length };
       if (stat.key === "archived") return { ...stat, value: reports.filter(r => r.status?.toLowerCase() === "archive" || r.status?.toLowerCase() === "archived").length };
       if (stat.key === "solved")   return { ...stat, value: reports.filter(r => r.status?.toLowerCase() === "solved").length };
