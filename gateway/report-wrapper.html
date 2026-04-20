@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlertaNet - Report Form</title>
+<style>
+body { margin: 0; padding: 0; overflow: hidden; }
+iframe { width: 100%; height: 100vh; border: none; }
+#status { position: fixed; top: 10px; left: 10px; right: 10px; background: #fff3cd; border: 1px solid #ffc107; padding: 10px; border-radius: 8px; font-size: 12px; z-index: 1000; display: none; }
+</style>
+</head>
+<body>
+<div id="status">📡 Detecting location...</div>
+<iframe id="form" src="http://192.168.68.81:8001"></iframe>
+<script>
+const iframe = document.getElementById('form');
+const status = document.getElementById('status');
+
+// Get location on load
+if (navigator.geolocation) {
+  status.style.display = 'block';
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      status.textContent = '🔄 Getting address...';
+      
+      fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`)
+        .then(r => r.json())
+        .then(data => {
+          const addr = data.display_name || `${lat}, ${lon}`;
+          iframe.onload = function() {
+            iframe.contentWindow.postMessage({ location: addr }, '*');
+          };
+          status.textContent = '✅ Location detected';
+          setTimeout(() => status.style.display = 'none', 2000);
+        })
+        .catch(() => {
+          const addr = `${lat}, ${lon}`;
+          iframe.onload = function() {
+            iframe.contentWindow.postMessage({ location: addr }, '*');
+          };
+          status.textContent = '✅ Location set';
+          setTimeout(() => status.style.display = 'none', 2000);
+        });
+    },
+    function(err) {
+      status.textContent = '⚠️ Location access denied';
+      setTimeout(() => status.style.display = 'none', 3000);
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+</script>
+</body>
+</html>

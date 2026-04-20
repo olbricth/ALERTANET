@@ -54,6 +54,17 @@ services:
       postgres:
         condition: service_healthy
 
+  php:
+    build:
+      context: ./FRONTEND/PHP
+      dockerfile: Dockerfile
+    container_name: alertanet_php
+    environment:
+      DJANGO_HOST: django
+      DJANGO_PORT: "8000"
+    depends_on:
+      - django
+
   gateway:
     build:
       context: ./gateway
@@ -61,9 +72,13 @@ services:
     container_name: alertanet_gateway
     ports:
       - "8080:80"
+      - "8443:443"
+    environment:
+      HOST_IP: ${HOST_IP:-localhost}
     depends_on:
       - java
       - django
+      - php
 
   react:
     build:
@@ -75,20 +90,6 @@ services:
     environment:
       REACT_APP_API_URL: http://${HOST_IP:-localhost}:8080
       REACT_APP_DJANGO_URL: http://${HOST_IP:-localhost}:8080/django
-    depends_on:
-      - gateway
-
-  php:
-    build:
-      context: ./FRONTEND/PHP
-      dockerfile: Dockerfile
-    container_name: alertanet_php
-    ports:
-      - "8001:80"
-    environment:
-      DJANGO_HOST: gateway
-      DJANGO_PORT: "80"
-      DJANGO_PATH: "/django"
     depends_on:
       - gateway
 

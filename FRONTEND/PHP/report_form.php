@@ -1,5 +1,4 @@
 <?php
-// Must run before ANY output so header() redirect works
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $reporter    = trim($_POST['reporter'] ?? '');
     $contact     = trim($_POST['contact'] ?? '');
@@ -24,15 +23,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]];
         $djangoHost = getenv('DJANGO_HOST') ?: 'django';
         $djangoPort = getenv('DJANGO_PORT') ?: '8000';
-        $djangoPath = getenv('DJANGO_PATH') ?: '';
-        $result     = file_get_contents("http://{$djangoHost}:{$djangoPort}{$djangoPath}/api/reports/", false, stream_context_create($options));
+        $result     = file_get_contents("http://{$djangoHost}:{$djangoPort}/api/reports/", false, stream_context_create($options));
         $response   = json_decode($result, true);
 
         if (isset($response['id'])) {
-            header("Location: " . $_SERVER['PHP_SELF'] . "?success=" . $response['id']);
+            header("Location: /report/?success=" . $response['id']);
             exit;
         }
-        // on failure, fall through and show error below
         $errorMsg = "Submission failed: " . ($result ?: "Could not reach server.");
     } else {
         $errorMsg = "Reporter name, location, and description are required.";
@@ -72,6 +69,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: background 0.2s; margin-top: 8px;
   }
   .rf-submit-btn:hover { background: #c0392b; }
+  .rf-loc-row { display: flex; gap: 8px; align-items: flex-start; }
+  .rf-loc-row input { flex: 1; }
+  .rf-loc-btn {
+    background: #1c1c1c; border: none; color: #fff; padding: 11px 14px;
+    border-radius: 10px; cursor: pointer; font-size: 18px; transition: background 0.2s; flex-shrink: 0;
+  }
+  .rf-loc-btn:hover { background: #c0392b; }
+  .rf-loc-status { font-size: 11px; color: #888; margin-top: 4px; min-height: 16px; }
   .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; }
   .alert-error   { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; }
 </style>
@@ -93,14 +98,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <div class="rf-fg">
         <label>Reporter Name</label>
-        <input type="text" name="reporter" class="rf-fi" placeholder="Full name" required
-               value="<?= htmlspecialchars($_POST['reporter'] ?? '') ?>">
+        <input type="text" name="reporter" class="rf-fi" placeholder="Full name" required>
       </div>
 
       <div class="rf-fg">
         <label>Contact Number</label>
-        <input type="tel" name="contact" class="rf-fi" placeholder="09XXXXXXXXX"
-               value="<?= htmlspecialchars($_POST['contact'] ?? '') ?>">
+        <input type="tel" name="contact" class="rf-fi" placeholder="09XXXXXXXXX">
       </div>
 
       <div class="rf-fg full">
@@ -114,9 +117,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </div>
 
       <div class="rf-fg full">
-        <label>Exact Location / Landmark</label>
-        <input type="text" name="location" class="rf-fi" placeholder="Street, landmark, or specific area" required
-               value="<?= htmlspecialchars($_POST['location'] ?? '') ?>">
+        <label>Exact Location / Landmark <span style="font-weight:400;color:#888;font-size:11px">(or tap 📍)</span></label>
+        <div class="rf-loc-row">
+          <input type="text" name="location" id="location" class="rf-fi" placeholder="Street, landmark, or specific area" required>
+          <button type="button" class="rf-loc-btn" onclick="getLocation()" title="Use my location">📍</button>
+        </div>
+        <div class="rf-loc-status" id="loc-status"></div>
       </div>
 
     </div>
@@ -124,5 +130,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </form>
 </div>
 
+<script>
+function getLocation() {
+  const status = document.getElementById('loc-status');
+  const input  = document.getElementById('location');
+  if (!navigator.geolocation) { status.textContent = 'Geolocation not supported.'; return; }
+  status.textContent = '📡 Detecting location...';
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      const lat = pos.coords.latitude, lon = pos.coords.longitude;
+      status.textContent = '🔄 Getting address...';
+      fetch('https://nominatim.openstreetmap.org/reverse?lat=' + lat + '&lon=' + lon + '&format=json')
+        .then(r => r.json())
+        .then(data => { input.value = data.display_name || (lat + ', ' + lon); status.textContent = '✅ Location detected'; })
+        .catch(() => { input.value = lat + ', ' + lon; status.textContent = '✅ Location set'; });
+    },
+    function(err) {
+      const msgs = { 1: 'Permission denied. Enter manually.', 2: 'Location unavailable.', 3: 'Timed out.' };
+      status.textContent = '⚠️ ' + (msgs[err.code] || 'Could not get location.');
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+window.addEventListener('load', function() { if (navigator.geolocation) getLocation(); });
+</script>
 </body>
 </html>
