@@ -23,7 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             "ignore_errors" => true,
         ]];
         $djangoHost = getenv('DJANGO_HOST') ?: 'django';
-        $result     = file_get_contents("http://{$djangoHost}:8000/api/reports/", false, stream_context_create($options));
+        $djangoPort = getenv('DJANGO_PORT') ?: '8000';
+        $djangoPath = getenv('DJANGO_PATH') ?: '';
+        $result     = file_get_contents("http://{$djangoHost}:{$djangoPort}{$djangoPath}/api/reports/", false, stream_context_create($options));
         $response   = json_decode($result, true);
 
         if (isset($response['id'])) {
