@@ -5,7 +5,6 @@ import { useTheme } from "../context/ThemeContext";
 const TABS = [
   { key: "ongoing",  label: "Ongoing Reports" },
   { key: "solved",   label: "Solved Reports"  },
-  { key: "archived", label: "Archived"        },
   { key: "ignored",  label: "Ignored"         },
 ];
 
@@ -34,7 +33,6 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
   const counts = {
     ongoing:  reports.filter(r => r.status === STATUS.ONGOING).length,
     solved:   reports.filter(r => r.status === STATUS.SOLVED).length,
-    archived: reports.filter(r => r.status === STATUS.ARCHIVED).length,
     ignored:  reports.filter(r => r.status === STATUS.IGNORED).length,
   };
 
@@ -43,7 +41,6 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
     switch (activeTab) {
       case "ongoing":  base = reports.filter(r => r.status === STATUS.ONGOING);  break;
       case "solved":   base = reports.filter(r => r.status === STATUS.SOLVED);   break;
-      case "archived": base = reports.filter(r => r.status === STATUS.ARCHIVED); break;
       case "ignored":  base = reports.filter(r => r.status === STATUS.IGNORED);  break;
       default:         base = reports;
     }
@@ -69,7 +66,6 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
     switch (activeTab) {
       case "ongoing":  return "Ongoing Reports";
       case "solved":   return "Solved Reports";
-      case "archived": return "Archived Reports";
       case "ignored":  return "Ignored Reports";
       default:         return "";
     }
@@ -196,11 +192,6 @@ const ReportManagement = ({ initialSearch = "", onSearchClear }) => {
                               <button className="rm-act-btn solve"   disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.SOLVED)}>{loadingId === report.id ? "Saving…" : "Solve"}</button>
                               <button className="rm-act-btn ignore"  disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.IGNORED)}>{loadingId === report.id ? "Saving…" : "Ignore"}</button>
                             </>
-                          )}
-                          {activeTab === "archived" && (
-                            <button className="rm-act-btn restore" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ONGOING)}>
-                              {loadingId === report.id ? "Saving…" : "Restore"}
-                            </button>
                           )}
                           {activeTab === "ignored" && (
                             <button className="rm-act-btn restore" disabled={loadingId === report.id} onClick={() => handleUpdate(report.id, STATUS.ONGOING)}>

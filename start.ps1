@@ -13,7 +13,7 @@ Write-Host "Detected IP: $IP"
 "HOST_IP=$IP" | Out-File -FilePath ".env" -Encoding utf8 -NoNewline
 
 docker-compose down
-docker-compose up -d
+docker-compose up -d --build
 
 Write-Host ""
 Write-Host "App is running:"
