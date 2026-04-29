@@ -1,0 +1,97 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: alertanet_postgres
+    environment:
+      POSTGRES_DB: alertanet_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "1234"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: alertanet_redis
+    ports:
+      - "6379:6379"
+
+  django:
+    build:
+      context: ./BACKEND/DJANGO
+      dockerfile: Dockerfile
+    container_name: alertanet_django
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: alertanet_db
+      DB_USER: postgres
+      DB_PASSWORD: "1234"
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  java:
+    build:
+      context: ./BACKEND/JAVA
+      dockerfile: Dockerfile
+    container_name: alertanet_java
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/alertanet_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "1234"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  php:
+    build:
+      context: ./FRONTEND/PHP
+      dockerfile: Dockerfile
+    container_name: alertanet_php
+    environment:
+      DJANGO_HOST: django
+      DJANGO_PORT: "8000"
+    depends_on:
+      - django
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: alertanet_gateway
+    ports:
+      - "8080:80"
+      - "8443:443"
+    environment:
+      HOST_IP: ${HOST_IP:-localhost}
+    depends_on:
+      - java
+      - django
+      - php
+
+  react:
+    build:
+      context: ./FRONTEND/ReactJS
+      dockerfile: Dockerfile
+    container_name: alertanet_react
+    ports:
+      - "3000:80"
+    environment:
+      REACT_APP_API_URL: http://${HOST_IP:-localhost}:8080
+      REACT_APP_DJANGO_URL: http://${HOST_IP:-localhost}:8080/django
+    depends_on:
+      - gateway
+
+volumes:
+  postgres_data:
