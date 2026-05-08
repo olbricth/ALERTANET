@@ -1,10 +1,13 @@
 // src/App.js
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 import { ReportsProvider } from "./context/ReportsContext";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
+
+const GOOGLE_CLIENT_ID = "580860654443-37spv8qt2r4fpne9qjcj9ut213ao1gs6.apps.googleusercontent.com";
 
 function AppInner() {
   const { theme } = useTheme();
@@ -14,7 +17,6 @@ function AppInner() {
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/login" element={<Login />} />
-          {/* Register is disabled — redirect to login */}
           <Route path="/register" element={<Navigate to="/login" replace />} />
           <Route
             path="/dashboard/*"
@@ -33,9 +35,11 @@ function AppInner() {
 
 function App() {
   return (
-    <ThemeProvider>
-      <AppInner />
-    </ThemeProvider>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <ThemeProvider>
+        <AppInner />
+      </ThemeProvider>
+    </GoogleOAuthProvider>
   );
 }
 
