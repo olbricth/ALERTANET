@@ -1,0 +1,420 @@
+openapi: 3.0.3
+info:
+  title: AlertaNet API
+  description: |
+    AlertaNet has two backend services:
+    - **Java (Spring Boot)** on port 8080 — handles auth, report management, and WebSocket
+    - **Django** on port 8000 — handles public report submission from the PHP form
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Java Spring Boot backend
+  - url: http://localhost:8000
+    description: Django backend
+
+tags:
+  - name: Auth
+    description: Authentication endpoints (Java)
+  - name: Reports (Java)
+    description: Report management endpoints (Java)
+  - name: Reports (Django)
+    description: Public report submission endpoints (Django)
+
+paths:
+
+  # ─── AUTH ────────────────────────────────────────────────────────────────────
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: User registered successfully
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and receive JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+  # ─── REPORTS (JAVA) ──────────────────────────────────────────────────────────
+
+  /api/reports/all:
+    get:
+      tags: [Reports (Java)]
+      summary: Get all reports
+      security: []
+      responses:
+        '200':
+          description: List of all reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+
+  /api/reports/stats:
+    get:
+      tags: [Reports (Java)]
+      summary: Get report statistics
+      security: []
+      responses:
+        '200':
+          description: Report counts by status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportStats'
+
+  /api/reports/submit:
+    post:
+      tags: [Reports (Java)]
+      summary: Submit a new report directly to Java
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '200':
+          description: Report created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+
+  /api/reports/{id}/status:
+    patch:
+      tags: [Reports (Java)]
+      summary: Update report status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [Ongoing, Solved, Archive, Ignored]
+      responses:
+        '200':
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '404':
+          description: Report not found
+
+  /api/reports/webhook/reports:
+    post:
+      tags: [Reports (Java)]
+      summary: Webhook called by Django when a report is submitted via PHP form
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookReportRequest'
+      responses:
+        '200':
+          description: Report received and broadcast via WebSocket
+
+  # ─── REPORTS (DJANGO) ────────────────────────────────────────────────────────
+
+  /api/reports/:
+    get:
+      tags: [Reports (Django)]
+      summary: List all reports (Django)
+      servers:
+        - url: http://localhost:8000
+      responses:
+        '200':
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DjangoReport'
+
+    post:
+      tags: [Reports (Django)]
+      summary: Submit a new report via PHP form
+      servers:
+        - url: http://localhost:8000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DjangoReportRequest'
+      responses:
+        '201':
+          description: Report created and forwarded to Java via webhook
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DjangoReport'
+        '400':
+          description: Validation error
+
+  /api/reports/{id}/:
+    get:
+      tags: [Reports (Django)]
+      summary: Get a single report (Django)
+      servers:
+        - url: http://localhost:8000
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Report detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DjangoReport'
+        '404':
+          description: Not found
+
+    patch:
+      tags: [Reports (Django)]
+      summary: Partially update a report (Django)
+      servers:
+        - url: http://localhost:8000
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DjangoReportRequest'
+      responses:
+        '200':
+          description: Updated report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DjangoReport'
+
+    delete:
+      tags: [Reports (Django)]
+      summary: Delete a report (Django)
+      servers:
+        - url: http://localhost:8000
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+# ─── COMPONENTS ──────────────────────────────────────────────────────────────
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          example: Admin1234!
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          example: Admin1234!
+
+    AuthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Login successful
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiJ9...
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        reporter:
+          type: string
+          example: Juan Dela Cruz
+        contact:
+          type: string
+          example: "09123456789"
+        location:
+          type: string
+          example: Barangay 1, Dagupan City
+        description:
+          type: string
+          example: Broken streetlight on the corner
+        status:
+          type: string
+          enum: [Ongoing, Solved, Archive, Ignored]
+          example: Ongoing
+        timestamp:
+          type: string
+          example: "2026-04-08T00:00:00Z"
+
+    ReportRequest:
+      type: object
+      required: [reporter, location, description]
+      properties:
+        reporter:
+          type: string
+        contact:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        timestamp:
+          type: string
+
+    WebhookReportRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        reporter:
+          type: string
+        contact:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        timestamp:
+          type: string
+
+    ReportStats:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 42
+        ongoing:
+          type: integer
+          example: 10
+        solved:
+          type: integer
+          example: 28
+        archived:
+          type: integer
+          example: 4
+
+    DjangoReport:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        reporter:
+          type: string
+        contact:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [Ongoing, Solved, Archived, Ignored]
+        timestamp:
+          type: string
+          format: date-time
+
+    DjangoReportRequest:
+      type: object
+      required: [reporter, location, description]
+      properties:
+        reporter:
+          type: string
+        contact:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
