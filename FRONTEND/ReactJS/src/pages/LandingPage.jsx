@@ -515,7 +515,7 @@ const LandingPage = () => {
               between residents and local authorities.
             </p>
 
-            <button className="lp-cta" onClick={() => navigate("/login")}>
+            <button className="lp-cta" onClick={() => navigate("/dashboard")}>
               Access Dashboard
               <svg viewBox="0 0 24 24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"/>

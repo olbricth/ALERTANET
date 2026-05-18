@@ -69,6 +69,8 @@ const Dashboard = () => {
 
   const handleLogout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("googleUser");
+    localStorage.removeItem("alertaNet_reports");
     navigate("/login");
   };
 

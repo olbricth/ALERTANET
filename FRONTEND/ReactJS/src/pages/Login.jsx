@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useGoogleLogin } from "@react-oauth/google";
 import logo from "../images/logoimage.png";
 import background from "../images/background.png";
 import {
@@ -24,6 +25,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg,     setErrorMsg]     = useState("");
   const [loading,      setLoading]      = useState(false);
+  const [fieldErrors,  setFieldErrors]  = useState({ username: false, password: false });
 
   // ── Forgot-password state ────────────────────────────────
   const [step,         setStep]         = useState(STEP.LOGIN);
@@ -40,11 +42,40 @@ const Login = () => {
     if (localStorage.getItem("token")) navigate("/dashboard", { replace: true });
   }, [navigate]);
 
+  // ── Google login ─────────────────────────────────────────
+  const handleGoogleLogin = useGoogleLogin({
+    onSuccess: (tokenResponse) => {
+      // Fetch user info from Google
+      fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+      })
+        .then((res) => res.json())
+        .then((userInfo) => {
+          // Store a token and user info, then redirect
+          const fakeToken = btoa(JSON.stringify({ sub: userInfo.sub, email: userInfo.email, name: userInfo.name, picture: userInfo.picture, provider: "google" }));
+          localStorage.setItem("token", fakeToken);
+          localStorage.setItem("googleUser", JSON.stringify({ name: userInfo.name, email: userInfo.email, picture: userInfo.picture }));
+          navigate("/dashboard");
+        })
+        .catch(() => setErrorMsg("Google login failed. Please try again."));
+    },
+    onError: () => setErrorMsg("Google login was cancelled or failed."),
+  });
+
   // ── Login submit ─────────────────────────────────────────
   const handleLogin = (e) => {
     e.preventDefault();
     setLoading(true);
     setErrorMsg("");
+
+    const errors = { username: !username.trim(), password: !password.trim() };
+    setFieldErrors(errors);
+    if (errors.username || errors.password) {
+      setErrorMsg("Please fill in all fields.");
+      setLoading(false);
+      return;
+    }
+
     setTimeout(() => {
       const admin = validateLogin(username.trim(), password);
       if (admin) {
@@ -52,6 +83,7 @@ const Login = () => {
         navigate("/dashboard");
       } else {
         setErrorMsg("Invalid username or password.");
+        setFieldErrors({ username: true, password: true });
       }
       setLoading(false);
     }, 350);
@@ -141,6 +173,8 @@ const Login = () => {
         .lg-input{width:100%;background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.12);border-radius:12px;padding:14px 16px;font-size:14px;color:#fff;outline:none;font-family:'Open Sans',sans-serif;transition:border-color 0.2s,background 0.2s,box-shadow 0.2s;caret-color:#f0a500;}
         .lg-input::placeholder{color:rgba(255,255,255,0.3);}
         .lg-input:focus{border-color:#f0a500;background:rgba(255,255,255,0.12);box-shadow:0 0 0 3px rgba(240,165,0,0.2);}
+        .lg-input.lg-input-error{border-color:#c0392b;background:rgba(192,57,43,0.1);box-shadow:0 0 0 3px rgba(192,57,43,0.2);}
+        .lg-input.lg-input-error:focus{border-color:#e74c3c;box-shadow:0 0 0 3px rgba(231,76,60,0.25);}
 
         .lg-forgot{text-align:center;margin:8px 0 22px;}
         .lg-forgot button{background:none;border:none;font-size:13px;color:rgba(255,255,255,0.6);font-weight:500;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:1px;transition:color 0.2s,border-color 0.2s;cursor:pointer;font-family:'Open Sans',sans-serif;}
@@ -149,6 +183,13 @@ const Login = () => {
         .lg-submit{width:100%;padding:15px 20px;background:#1c1c1c;border:none;border-radius:12px;color:#fff;font-family:'Montserrat',sans-serif;font-weight:700;font-size:15px;letter-spacing:1.2px;cursor:pointer;transition:background 0.2s,transform 0.15s,box-shadow 0.2s;margin-bottom:14px;}
         .lg-submit:hover:not(:disabled){background:#c0392b;transform:translateY(-1px);box-shadow:0 6px 20px rgba(192,57,43,0.4);}
         .lg-submit:disabled{opacity:0.5;cursor:not-allowed;}
+
+        .lg-divider{display:flex;align-items:center;gap:12px;margin:4px 0 14px;}
+        .lg-divider-line{flex:1;height:1px;background:rgba(255,255,255,0.12);}
+        .lg-divider-text{font-size:11.5px;color:rgba(255,255,255,0.35);white-space:nowrap;font-family:'Open Sans',sans-serif;}
+        .lg-google-btn{width:100%;padding:13px 20px;background:rgba(255,255,255,0.95);border:none;border-radius:12px;color:#1c1c1c;font-family:'Open Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;transition:background 0.2s,transform 0.15s,box-shadow 0.2s;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:10px;}
+        .lg-google-btn:hover{background:#fff;transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,0.25);}
+        .lg-google-btn svg{width:20px;height:20px;flex-shrink:0;}
 
         .lg-terms{text-align:center;font-size:11.5px;color:rgba(255,255,255,0.35);margin-top:auto;padding-top:18px;line-height:1.6;}
         .lg-terms a{color:rgba(255,255,255,0.5);text-decoration:underline;}
@@ -226,7 +267,12 @@ const Login = () => {
                 <form onSubmit={handleLogin}>
                   <div className="lg-field">
                     <div className="lg-field-header"><label>Username</label></div>
-                    <input className="lg-input" type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="Enter your username" autoComplete="username" required />
+                    <input
+                      className={`lg-input${fieldErrors.username ? " lg-input-error" : ""}`}
+                      type="text" value={username}
+                      onChange={e => { setUsername(e.target.value); setFieldErrors(p => ({ ...p, username: false })); }}
+                      placeholder="Enter your username" autoComplete="username"
+                    />
                   </div>
 
                   <div className="lg-field">
@@ -240,7 +286,12 @@ const Login = () => {
                         {showPassword ? "Hide" : "Show"}
                       </button>
                     </div>
-                    <input className="lg-input" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" required />
+                    <input
+                      className={`lg-input${fieldErrors.password ? " lg-input-error" : ""}`}
+                      type={showPassword ? "text" : "password"} value={password}
+                      onChange={e => { setPassword(e.target.value); setFieldErrors(p => ({ ...p, password: false })); }}
+                      placeholder="Enter your password" autoComplete="current-password"
+                    />
                   </div>
 
                   <div className="lg-forgot">
@@ -252,6 +303,23 @@ const Login = () => {
 
                   <button type="submit" className="lg-submit" disabled={loading}>
                     {loading ? "Authenticating…" : "LOG IN"}
+                  </button>
+
+                  <div className="lg-divider">
+                    <span className="lg-divider-line" />
+                    <span className="lg-divider-text">or continue with</span>
+                    <span className="lg-divider-line" />
+                  </div>
+
+                  <button type="button" className="lg-google-btn" onClick={() => handleGoogleLogin()}>
+                    <svg viewBox="0 0 48 48">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                      <path fill="none" d="M0 0h48v48H0z"/>
+                    </svg>
+                    Sign in with Google
                   </button>
                 </form>
 

@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { useReports } from "../context/ReportsContext";
 import { useTheme } from "../context/ThemeContext";
 import Footer from "../components/Footer";
@@ -6,6 +9,63 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
   PieChart, Pie, Cell
 } from "recharts";
+
+// Fix Leaflet default marker icons broken by webpack
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl:       "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl:     "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+});
+
+// Custom red marker for ongoing reports
+const redIcon = new L.Icon({
+  iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
+});
+const greenIcon = new L.Icon({
+  iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
+});
+
+// Urbiztondo, San Juan, La Union — near Lorma Colleges San Juan Campus (coastal)
+const CENTER = [16.6590, 120.4175];
+
+// Geocode cache to avoid duplicate requests
+const geocodeCache = {};
+
+async function geocodeLocation(location) {
+  if (!location) return null;
+  if (geocodeCache[location]) return geocodeCache[location];
+  try {
+    const query = encodeURIComponent(location + ", San Juan, La Union, Philippines");
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`,
+      { headers: { "Accept-Language": "en", "User-Agent": "AlertaNet/1.0" } }
+    );
+    const data = await res.json();
+    if (data && data[0]) {
+      const coords = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+      geocodeCache[location] = coords;
+      return coords;
+    }
+  } catch { /* silent fail */ }
+  return null;
+}
+
+// Component to fit map bounds when markers change
+function FitBounds({ positions }) {
+  const map = useMap();
+  useEffect(() => {
+    if (positions.length > 0) {
+      const bounds = L.latLngBounds(positions);
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+    }
+  }, [positions, map]);
+  return null;
+}
 
 const DashboardHome = () => {
   const { reports } = useReports();
@@ -52,6 +112,31 @@ const DashboardHome = () => {
   }, [reports]);
 
   const t = theme;
+
+  // ── Geocode report locations ──────────────────────────────
+  const [reportMarkers, setReportMarkers] = useState([]);
+
+  useEffect(() => {
+    const activeReports = reports.filter(r =>
+      r.status?.toLowerCase() !== "ignored" && r.location
+    );
+    let cancelled = false;
+
+    const geocodeAll = async () => {
+      const results = [];
+      for (const r of activeReports) {
+        const coords = await geocodeLocation(r.location);
+        if (cancelled) return;
+        if (coords) results.push({ ...r, coords });
+        // Small delay to respect Nominatim rate limit (1 req/sec)
+        await new Promise(res => setTimeout(res, 1100));
+      }
+      if (!cancelled) setReportMarkers(results);
+    };
+
+    geocodeAll();
+    return () => { cancelled = true; };
+  }, [reports]);
 
   return (
     <>
@@ -144,13 +229,55 @@ const DashboardHome = () => {
           </div>
 
           <div className="dh-map-card">
-            <div className="dh-map-title">🗺️ Interactive Barangay Alert Map</div>
+            <div className="dh-map-title">🗺️ Interactive Barangay Alert Map
+              <span style={{ fontSize: "11px", fontWeight: 400, color: t.textMuted, marginLeft: 10 }}>
+                🔴 Ongoing &nbsp; 🟢 Solved
+              </span>
+            </div>
             <div className="dh-map-box">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d61153.027473014175!2d120.37319805000001!3d16.67366965!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x33918d81f654ce1d%3A0x212561683a40ebb4!2sSan%20Juan%2C%20La%20Union!5e0!3m2!1sen!2sph!4v1774945584467!5m2!1sen!2sph"
-                width="100%" height="100%" style={{ border: 0 }} allowFullScreen="" loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade" title="Interactive Alert Map"
-              />
+              <MapContainer
+                center={CENTER}
+                zoom={15}
+                style={{ width: "100%", height: "100%" }}
+                scrollWheelZoom={true}
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                {reportMarkers.length > 0 && (
+                  <FitBounds positions={reportMarkers.map(r => r.coords)} />
+                )}
+                {reportMarkers.map(r => (
+                  <Marker
+                    key={r.id}
+                    position={r.coords}
+                    icon={r.status?.toLowerCase() === "ongoing" ? redIcon : greenIcon}
+                  >
+                    <Popup>
+                      <div style={{ fontFamily: "Open Sans, sans-serif", minWidth: 160 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
+                          {r.reporter || "Unknown"}
+                        </div>
+                        <div style={{ fontSize: 11, color: "#666", marginBottom: 3 }}>
+                          📍 {r.location}
+                        </div>
+                        <div style={{ fontSize: 11, color: "#444", marginBottom: 3 }}>
+                          {r.description}
+                        </div>
+                        <div style={{
+                          display: "inline-block", fontSize: 10, fontWeight: 700,
+                          padding: "2px 8px", borderRadius: 10,
+                          background: r.status?.toLowerCase() === "ongoing" ? "rgba(192,57,43,0.15)" : "rgba(39,174,96,0.15)",
+                          color: r.status?.toLowerCase() === "ongoing" ? "#c0392b" : "#1e8449",
+                        }}>
+                          {r.status?.toUpperCase()}
+                        </div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+              </MapContainer>
             </div>
           </div>
 

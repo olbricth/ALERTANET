@@ -47,7 +47,15 @@ if errorlevel 1 (
 
 REM ── Stop and rebuild silently ──
 docker-compose down --remove-orphans >nul 2>&1
-docker-compose up --build --force-recreate -d >nul 2>&1
+docker rmi alertanet-new-update-react alertanet-new-update-java alertanet-new-update-django alertanet-new-update-gateway alertanet-new-update-php >nul 2>&1
+docker-compose up --build --force-recreate -d
+if errorlevel 1 (
+    echo.
+    echo  [ERROR] Docker failed to start containers.
+    echo  Check the output above for details.
+    pause
+    exit /b 1
+)
 
 cls
 color 0E
