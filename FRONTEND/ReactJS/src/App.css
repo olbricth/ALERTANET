@@ -1,0 +1,45 @@
+/* 1. Tailwind Directives - These must be at the very top */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 2. Font Imports - Bringing in Montserrat and Open Sans */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Open+Sans:wght@400;500;600&display=swap');
+
+/* 3. Global Resets */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #710d0d;
+  font-family: 'Open Sans', sans-serif;
+  min-height: 100vh;
+}
+
+/* 4. Custom AlertaNet Animations */
+/* This handles the green "glow" effect for valid password hints */
+@keyframes glow {
+  0% {
+    text-shadow: 0 0 2px #2b7a4b;
+  }
+  100% {
+    text-shadow: 0 0 12px #2b7a4b;
+  }
+}
+
+.animate-glow {
+  animation: glow 0.8s ease-in-out infinite alternate;
+}
+
+/* 5. Utility class for the specific AlertaNet Red background */
+.bg-alertanet-red {
+  background-color: #710d0d;
+}
+
+/* 6. Smooth transitions for all inputs and buttons */
+input, button {
+  transition: all 0.2s ease-in-out;
+}
