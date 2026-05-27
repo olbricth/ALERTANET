@@ -1,0 +1,20 @@
+<RCC>
+    <qresource prefix="/">
+        <file>style.qss</file>
+        <file alias="img.png">img.png</file>
+        <file alias="icons/logo.svg">icons/logo.svg</file>
+        <file alias="icons/layers.svg">icons/layers.svg</file>
+        <file alias="icons/gear.svg">icons/gear.svg</file>
+        <file alias="icons/person.svg">icons/person.svg</file>
+        <file alias="icons/discord.svg">icons/discord.svg</file>
+        <file alias="icons/shop.svg">icons/shop.svg</file>
+        <file alias="icons/minimize.svg">icons/minimize.svg</file>
+        <file alias="icons/maximize.svg">icons/maximize.svg</file>
+        <file alias="icons/restore.svg">icons/restore.svg</file>
+        <file alias="icons/close.svg">icons/close.svg</file>
+        <file alias="icons/chevron-down.svg">icons/chevron-down.svg</file>
+        <file alias="icons/external-link.svg">icons/external-link.svg</file>
+        <file alias="icons/refresh.svg">icons/refresh.svg</file>
+        <file alias="icons/leaf.svg">icons/leaf.svg</file>
+    </qresource>
+</RCC>
